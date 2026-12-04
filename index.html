@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Kännitonttu – Metsän sydän</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1f1a">
+  <link rel="preload" href="fonts/carlito-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/carlito-700.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="referrer" content="strict-origin">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kännitonttu">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Kännitonttu</h1>
+    <button id="jaa" type="button" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Kutsu
+    </button>
+  </header>
+
+  <p id="offline" hidden>Ei yhteyttä. Siirrot onnistuvat, kun yhteys palaa.</p>
+
+  <main id="nakyma"></main>
+
+  <div id="ilmoitus" role="status" hidden></div>
+
+  <div id="iso" hidden></div>
+
+  <dialog id="kortti-ikkuna" class="ikkuna" aria-labelledby="kortti-otsikko">
+    <div id="kortti-sisalto"></div>
+    <button id="kortti-sulje" type="button" class="toissijainen">Sulje</button>
+  </dialog>
+
+  <dialog id="linkki-ikkuna" class="ikkuna" aria-labelledby="linkki-otsikko">
+    <h2 id="linkki-otsikko">Kutsu peliin</h2>
+    <p class="ohje">Lähetä tämä linkki kavereille. He liittyvät peliin omilla puhelimillaan.</p>
+    <input id="linkki" type="text" readonly aria-label="Pelin linkki">
+    <button id="linkki-kopioi" type="button" class="ensisijainen">Kopioi linkki</button>
+    <button id="linkki-sulje" type="button" class="toissijainen">Sulje</button>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

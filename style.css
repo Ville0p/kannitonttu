@@ -1,0 +1,254 @@
+/* Carlito (Calibrin kanssa mitoiltaan yhteensopiva, SIL OFL -lisenssi, ks. fonts/OFL.txt) */
+@font-face { font-family: 'Carlito'; font-weight: 400; font-display: swap; src: url(fonts/carlito-400.woff2) format('woff2'); }
+@font-face { font-family: 'Carlito'; font-weight: 700; font-display: swap; src: url(fonts/carlito-700.woff2) format('woff2'); }
+
+:root {
+  --tausta: #0f1f1a;     /* yömetsä */
+  --pinta: #17302a;
+  --pinta2: #21423a;
+  --raja: #2e5248;
+  --teksti: #f2ecdf;
+  --heikko: #a9bab2;
+  --kulta: #e8b04a;      /* tumman tekstin kontrasti 9:1 */
+  --punainen: #e0604f;
+  --vihrea: #7fcf95;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; height: 100%; overflow: hidden; }
+
+/* Sovellus täyttää näkyvän alueen; sisältö vierii omana alueenaan (main). */
+body {
+  margin: 0;
+  height: 100vh;
+  height: var(--nakyva, 100dvh);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: Carlito, Calibri, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 19px;
+  color: var(--teksti);
+  background: var(--tausta);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Pikselitaide: vain kokonaislukukertoimet, ei sumennusta. */
+img.pix { image-rendering: pixelated; image-rendering: crisp-edges; flex: none; }
+img.ikoni { vertical-align: middle; }
+
+header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px;
+  min-height: 60px;
+  background: #0a1612;
+  border-bottom: 1px solid var(--raja);
+}
+h1 { margin: 0; font-size: 24px; color: var(--kulta); letter-spacing: 0.5px; }
+h2 { margin: 0 0 8px; font-size: 24px; }
+h3 { margin: 16px 0 8px; font-size: 20px; display: flex; align-items: center; gap: 6px; }
+h3:first-child { margin-top: 0; }
+
+button { font: inherit; cursor: pointer; color: inherit; }
+button:disabled { cursor: default; opacity: 0.45; }
+
+#jaa {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 16px;
+  font-weight: 700; color: #1b1407; background: var(--kulta);
+  border: 0; border-radius: 22px;
+}
+
+#offline {
+  flex: none; margin: 0; padding: 10px 16px; font-size: 16px;
+  color: #3d2c00; background: #f3d98b;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+}
+
+.viesti { margin: 0; padding: 32px 16px; text-align: center; color: var(--heikko); }
+.viesti strong { color: var(--teksti); }
+.heikko { color: var(--heikko); font-size: 16px; }
+.keski { text-align: center; }
+p { margin: 8px 0; }
+
+.ensisijainen, .toissijainen {
+  min-height: 52px; padding: 0 18px; border-radius: 12px; font-weight: 700;
+}
+.ensisijainen { color: #1b1407; background: var(--kulta); border: 0; }
+.toissijainen { color: var(--teksti); background: var(--pinta2); border: 2px solid var(--raja); }
+.iso { display: block; width: 100%; min-height: 60px; margin-top: 14px; font-size: 21px; }
+.ensisijainen:active:not(:disabled), .toissijainen:active:not(:disabled) { filter: brightness(0.9); }
+
+/* Aloitus ja aula */
+.aloitus { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; text-align: center; }
+.aloitus .ensisijainen { width: 100%; min-height: 64px; font-size: 22px; margin-top: 12px; }
+.aloitus p { color: var(--heikko); }
+.oma-tonttu { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.iso-nimi { font-size: 24px; font-weight: 700; margin: 4px 0; }
+
+.valitsin { display: flex; flex-wrap: wrap; gap: 8px; }
+.valitsin button {
+  flex: 1 1 0; min-width: 64px; min-height: 48px; padding: 0 10px;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 12px;
+}
+.valitsin button.valittu { border-color: var(--kulta); color: var(--kulta); font-weight: 700; }
+.valitsin.jaljet button { min-width: 56px; flex: 1 1 20%; font-size: 21px; font-weight: 700; }
+
+/* Pelaajat */
+.pelaajat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pelaaja {
+  display: grid; justify-items: center; align-content: start; gap: 2px;
+  padding: 6px 2px; text-align: center;
+  background: var(--pinta); border: 2px solid transparent; border-radius: 12px;
+}
+.pelaaja.mina { border-color: var(--raja); }
+.pelaaja.haltija { border-color: var(--kulta); }
+.pelaaja .kuva { position: relative; width: 64px; height: 64px; }
+.pelaaja .nimi { font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; }
+.merkki { position: absolute; top: -8px; }
+.merkki.vasen { left: -10px; }
+.merkki.oikea { right: -10px; }
+.lukko {
+  position: absolute; right: -8px; bottom: -6px;
+  display: grid; place-items: center; width: 26px; height: 26px;
+  font-size: 16px; font-weight: 700; border-radius: 50%;
+  background: var(--pinta2); color: var(--heikko); border: 2px solid var(--raja);
+}
+.lukko.ok { background: var(--vihrea); color: #0b2414; border-color: var(--vihrea); }
+.maat { display: flex; align-items: center; gap: 2px; min-height: 18px; font-size: 13px; color: var(--heikko); }
+.maat span { margin-left: 2px; }
+
+.tilarivi {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  margin-bottom: 10px; font-size: 17px; color: var(--heikko);
+}
+.tilarivi span { display: inline-flex; align-items: center; gap: 4px; }
+.pata b { font-size: 24px; color: var(--kulta); }
+.kielto { color: var(--punainen); }
+
+.paneeli { margin-top: 12px; padding: 14px 12px; background: var(--pinta); border-radius: 14px; }
+.toiminta { border: 2px solid var(--raja); }
+.huomio { color: var(--kulta); font-weight: 700; }
+
+/* Nopat */
+.nopat { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 8px; }
+.summa { font-size: 30px; font-weight: 700; }
+
+/* Valintaruudut (Saalis, kohteet) */
+.valintaruudut { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.ruutu {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 4px;
+  font-size: 15px; line-height: 1.15;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 12px;
+}
+
+/* Ennustukset */
+.ennustusvalinta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ennuste {
+  display: grid; gap: 2px; padding: 10px; text-align: left; min-height: 72px;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 12px;
+}
+.ennuste.riski { border-style: dashed; }
+.ennuste.valittu { border: 3px solid var(--kulta); background: #3a3518; }
+.ennuste small { font-size: 14px; color: var(--heikko); }
+.ennuste small.palkinto { color: var(--kulta); }
+
+.kyvyt { display: grid; gap: 8px; }
+.kyky {
+  display: grid; gap: 2px; padding: 10px; text-align: left;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 12px;
+}
+.kyky.valittu { border-color: var(--kulta); background: #3a3518; }
+.kyky small { font-size: 14px; color: var(--heikko); }
+
+.korttivalinta { display: flex; flex-wrap: wrap; gap: 8px; }
+.korttinappi {
+  display: grid; justify-items: center; gap: 4px; width: 104px; padding: 8px 4px;
+  font-size: 14px; line-height: 1.15;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 12px;
+}
+.korttinappi.valittu { border-color: var(--kulta); background: #3a3518; }
+.korttinappi small { font-size: 12px; color: var(--heikko); }
+
+ul { list-style: none; margin: 0; padding: 0; }
+.ennustukset li, .tulos li, .jako li {
+  display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--raja);
+}
+.ennustukset li:last-child, .tulos li:last-child, .jako li:last-child { border-bottom: 0; }
+.ennustukset li.saalis { background: rgba(232, 176, 74, 0.08); }
+.rivinimi { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 4px; flex: 1; }
+.rivitieto { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 16px; }
+.ennustus.osui { color: var(--vihrea); font-weight: 700; }
+.ennustus.ohi { color: var(--punainen); }
+.merkinta { font-size: 13px; padding: 1px 6px; border-radius: 8px; background: var(--pinta2); color: var(--heikko); }
+.tulos li span { flex: 1; font-weight: 700; }
+.tulos li.ei-juo span { font-weight: 400; color: var(--heikko); }
+
+.pieni {
+  width: 44px; height: 44px; font-size: 24px; font-weight: 700;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 50%;
+}
+.maara { min-width: 28px; text-align: center; font-size: 22px; }
+
+.pollo { color: var(--kulta); }
+.jumi { margin-top: 12px; display: grid; gap: 8px; }
+
+/* Oma käsi */
+.omat-arvot { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 17px; }
+.omat-arvot span { display: inline-flex; align-items: center; gap: 4px; }
+.kasi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.kasikortti { padding: 0; background: none; border: 0; border-radius: 6px; }
+.kortti-iso { display: grid; justify-items: center; margin-bottom: 8px; }
+
+.edellinen { margin-top: 12px; padding: 10px 12px; background: var(--pinta); border-radius: 14px; }
+.edellinen summary { cursor: pointer; font-weight: 700; color: var(--heikko); }
+.edellinen .paneeli { padding: 0; margin-top: 8px; }
+
+.voittajat { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; text-align: center; }
+
+/* Isot hetket */
+#iso {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(5, 12, 10, 0.94);
+}
+.iso-sisalto { display: grid; justify-items: center; gap: 6px; max-width: 420px; width: 100%; text-align: center; }
+.iso-sisalto h2 { font-size: 30px; color: var(--kulta); }
+.iso-sisalto .tulos { width: 100%; text-align: left; }
+.jatka { margin-top: 12px; font-size: 15px; color: var(--heikko); }
+
+#ilmoitus {
+  position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); z-index: 20;
+  transform: translateX(-50%); max-width: 90vw; padding: 12px 20px; font-size: 17px;
+  color: #1b1407; background: var(--kulta); border-radius: 24px;
+}
+
+.ikkuna {
+  width: min(92vw, 420px); max-height: 90dvh; padding: 20px 16px 16px;
+  border: 0; border-radius: 16px; font: inherit; color: var(--teksti); background: var(--pinta);
+}
+.ikkuna::backdrop { background: rgba(0, 0, 0, 0.6); }
+.ikkuna .toissijainen, .ikkuna .ensisijainen { width: 100%; margin-top: 10px; }
+.ohje { color: var(--heikko); }
+#linkki {
+  width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px;
+  color: var(--teksti); background: var(--tausta); border: 2px solid var(--raja); border-radius: 10px;
+}
+
+/* Leveässä ikkunassa sovellus näytetään kapeana sarakkeena. */
+@media (min-width: 640px) {
+  html { background: #07100d; }
+  body { max-width: 520px; margin: 0 auto; box-shadow: 0 0 24px rgba(0, 0, 0, 0.5); }
+}
+.noppa.odottaa { opacity: 0.35; }
