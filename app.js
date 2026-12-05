@@ -11,6 +11,7 @@ import { kuukausisiivous } from './siivous.js';
 const $ = (id) => document.getElementById(id);
 const nakyma = $('nakyma');
 const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+const ARVONTOJA = 3;   // aulassa tontun voi arpoa uudelleen näin monta kertaa
 
 let peliId = null;   // null = aloitussivu
 let mina = null;     // oma pelaajatunnus tässä pelissä
@@ -29,6 +30,7 @@ function uusiUi() {
     odotus: { avain: null, alku: 0 },
     reaktioAlku: { avain: null, alku: 0 },
     noppaAvain: null,
+    arvonta: { auki: false, avain: undefined, loppuu: 0 },   // aulan tonttuarvonta ja sen noppa-animaatio
     naytetty: { yhteenveto: null, paljastus: null, haltija: null, loppu: null },
   };
 }
@@ -222,6 +224,7 @@ function piirra() {
   nakyma.scrollTop = vieritys;
   $('jaa').hidden = !peliId || !data || !!data.peli;
   animoiNopat();
+  animoiArvonta();
 }
 
 function sisalto() {
@@ -249,11 +252,7 @@ function aulaNakyma(aula) {
   const oma = aula.pelaajat[mina];
   const osat = [];
   if (oma) {
-    osat.push(h('section', { class: 'oma-tonttu' },
-      tonttuKuva(oma.tonttu, 128),
-      h('p', { class: 'iso-nimi' }, TONTUT.get(oma.tonttu)),
-      oma.arvottu ? h('p', { class: 'heikko' }, 'Arvoit jo uuden tontun.')
-        : nappi('Arvo uusi tonttu (kerran)', () => aulaMuutos(arvoUudelleen), 'toissijainen')));
+    osat.push(omaTonttuArvonta(oma));
   } else if (pelaajat.length >= 8) {
     osat.push(h('p', { class: 'viesti' }, 'Peli on täynnä (8 pelaajaa).'));
   } else {
@@ -273,6 +272,59 @@ function aulaNakyma(aula) {
     osat.push(h('p', { class: 'heikko' }, 'Kutsu kaverit Kutsu-napista. Peliin ei voi liittyä enää, kun se on alkanut.'));
   }
   return [h('section', { class: 'aula' }, osat)];
+}
+
+// Oma tonttu ja arvonta: pelaaja antaa luvun 1–10, peli heittää nopan, tonttu nro = (luku − 1) × 6 + noppa.
+function omaTonttuArvonta(oma) {
+  const kaytetty = oma.arvontoja || 0;
+  const jaljella = ARVONTOJA - kaytetty;
+  const a = ui.arvonta;
+  const avain = String(kaytetty);
+  if (a.avain === undefined) a.avain = avain;   // avattaessa ei animoida vanhaa heittoa
+  else if (a.avain !== avain) { a.avain = avain; a.loppuu = Date.now() + 900; setTimeout(piirra, 950); }
+  const pyorii = Date.now() < a.loppuu;
+  const he = oma.heitto;
+
+  const osat = [
+    h('div', { class: pyorii ? 'piilossa' : '' }, tonttuKuva(oma.tonttu, 128)),
+    h('p', { class: 'iso-nimi' + (pyorii ? ' piilossa' : '') }, TONTUT.get(oma.tonttu))];
+  if (he) {
+    const kohde = (he.luku - 1) * 6 + he.noppa;
+    osat.push(h('div', { class: 'arvontatulos' },
+      h('span', null, `Luku ${he.luku}, noppa`),
+      pyorii ? kuva('kuvat/peli/dice/noppa_pyorii_1.png', 64, 64, 'noppa') : noppaKuva(he.noppa, 64),
+      h('span', { class: pyorii ? 'piilossa' : '' }, `→ nro ${kohde}`)));
+    if (!pyorii && he.nro !== kohde) {
+      osat.push(h('p', { class: 'heikko' }, he.nro ? `Nro ${kohde} oli jo toisella, sait saman rivin nro ${he.nro}.` : 'Koko rivi oli muilla, tonttu pysyi samana.'));
+    }
+  }
+  if (jaljella <= 0) {
+    osat.push(h('p', { class: 'heikko' }, 'Arvonnat käytetty.'));
+  } else if (a.auki) {
+    osat.push(h('p', null, 'Anna luku 1–10. Peli heittää nopan.'),
+      h('div', { class: 'valitsin luvut' }, Array.from({ length: 10 }, (_, i) => h('button', {
+        type: 'button', disabled: lahetetaan,
+        onclick: () => { a.auki = false; aulaMuutos(arvoNumerolla(i + 1)); },
+      }, String(i + 1)))),
+      nappi('Peruuta', () => { a.auki = false; piirra(); }, 'hiljainen'));
+  } else {
+    osat.push(h('div', { class: 'arvontarivi' },
+      nappi('Arvo uudelleen', () => { a.auki = true; piirra(); }, 'toissijainen', pyorii),
+      h('span', { class: 'heikko arvontoja' }, `${jaljella}/${ARVONTOJA}`)));
+  }
+  return h('section', { class: 'oma-tonttu', id: 'oma-tonttu' }, osat);
+}
+
+// Arvonnan noppa pyörii, kunnes tulos paljastetaan (piirra kutsuu tätä joka kerta).
+let arvontaAjastin = null;
+function animoiArvonta() {
+  if (arvontaAjastin || Date.now() >= ui.arvonta.loppuu) return;
+  let ruutu = 0;
+  arvontaAjastin = setInterval(() => {
+    const k = document.querySelector('#oma-tonttu .arvontatulos .noppa');
+    if (!k || Date.now() >= ui.arvonta.loppuu) { clearInterval(arvontaAjastin); arvontaAjastin = null; return; }
+    k.src = `kuvat/peli/dice/noppa_pyorii_${(++ruutu % 4) + 1}.png`;
+  }, 80);
 }
 
 // ----- Peli -----
@@ -865,16 +917,31 @@ const varatut = (d) => Object.values(d.aula.pelaajat).map((p) => p.tonttu);
 function liity(d) {
   if (d.aula.pelaajat[mina] || Object.keys(d.aula.pelaajat).length >= 8) return null;
   const nro = Math.max(0, ...Object.values(d.aula.pelaajat).map((p) => p.nro)) + 1;
-  d.aula.pelaajat[mina] = { tonttu: E.arvoUusiTonttu(varatut(d), TONTTU_IDT, rng), arvottu: false, nro };
+  d.aula.pelaajat[mina] = { tonttu: E.arvoUusiTonttu(varatut(d), TONTTU_IDT, rng), arvontoja: 0, nro };
   return d;
 }
 
-function arvoUudelleen(d) {
-  const oma = d.aula.pelaajat[mina];
-  if (!oma || oma.arvottu) return null;
-  oma.tonttu = E.arvoUusiTonttu(varatut(d), TONTTU_IDT, rng);
-  oma.arvottu = true;
-  return d;
+// Tonttu numerolla (01–60 tiedostonimen alussa).
+const tonttuNro = (nro) => TONTTU_IDT.find((s) => s.startsWith(String(nro).padStart(2, '0') + '_'));
+
+// Arvonta luvulla 1–10: noppa valitsee tontun rivistä (luku − 1) × 6 + 1 … luku × 6.
+// Jos osuttu tonttu on jo toisella, saadaan saman rivin seuraava vapaa (rivin lopusta jatketaan alusta).
+function arvoNumerolla(luku) {
+  return (d) => {
+    const oma = d.aula.pelaajat[mina];
+    if (!oma || (oma.arvontoja || 0) >= ARVONTOJA) return null;
+    const noppa = Math.floor(rng() * 6) + 1;
+    const muilla = Object.entries(d.aula.pelaajat).filter(([id]) => id !== mina).map(([, p]) => p.tonttu);
+    let nro = null;
+    for (let i = 0; i < 6 && !nro; i++) {
+      const n = (luku - 1) * 6 + ((noppa - 1 + i) % 6) + 1;
+      if (!muilla.includes(tonttuNro(n))) nro = n;
+    }
+    if (nro) oma.tonttu = tonttuNro(nro);
+    oma.arvontoja = (oma.arvontoja || 0) + 1;
+    oma.heitto = { luku, noppa, nro };
+    return d;
+  };
 }
 
 function aloitaPeli() {
@@ -902,7 +969,7 @@ async function uusiEra() {
 async function aloitaUusiPeli() {
   const id = uusiPeliId();
   const oma = omaTunnus(id);
-  const uusi = { aula: { pelaajat: { [oma]: { tonttu: E.arvoUusiTonttu([], TONTTU_IDT, rng), arvottu: false, nro: 1 } }, kerroin: 1 }, peli: null };
+  const uusi = { aula: { pelaajat: { [oma]: { tonttu: E.arvoUusiTonttu([], TONTTU_IDT, rng), arvontoja: 0, nro: 1 } }, kerroin: 1 }, peli: null };
   try {
     await muuta(id, (d) => (d ? null : uusi));
   } catch (e) {

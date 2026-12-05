@@ -95,6 +95,12 @@ p { margin: 8px 0; }
 .aloitus .ensisijainen { width: 100%; min-height: 64px; font-size: 22px; margin-top: 12px; }
 .aloitus p { color: var(--heikko); }
 .oma-tonttu { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.oma-tonttu .piilossa { visibility: hidden; }
+.arvontatulos { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+.arvontarivi { display: flex; align-items: center; gap: 10px; }
+.arvontoja { font-size: 14px; }
+.valitsin.luvut { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; }
+.valitsin.luvut button { min-width: 0; font-size: 20px; font-weight: 700; }
 .iso-nimi { font-size: 24px; font-weight: 700; margin: 4px 0; }
 
 .valitsin { display: flex; flex-wrap: wrap; gap: 8px; }
