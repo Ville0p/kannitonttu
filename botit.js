@@ -18,26 +18,31 @@ function arvoEnnustus(sallitut, rng) {
 }
 
 // Kortti on "tarpeellinen", jos sen maa on kädessä vain siinä kortissa (botti säästää sen voittoa varten).
-function tarpeellinen(tila, id, kortti) {
+function tarpeellinen(kasi, kortti) {
   const maa = E.PAKKA[kortti].maa;
   if (!maa) return false;
-  return tila.p[id].kasi.filter((k) => E.PAKKA[k].maa === maa).length === 1;
+  return kasi.filter((k) => E.PAKKA[k].maa === maa).length <= 1;
 }
-const vapaaKortti = (tila, id, efekti) =>
-  tila.p[id].kasi.find((k) => E.PAKKA[k].efekti === efekti && !tarpeellinen(tila, id, k));
+const vapaaKortti = (kasi, efekti) =>
+  kasi.find((k) => E.PAKKA[k].efekti === efekti && !tarpeellinen(kasi, k));
 
 function lukitus(tila, id, rng) {
   const sallitut = E.sallitutRyhmat(tila, id);
   const t = { tyyppi: 'lukitse', ennustukset: [], kyvyt: {}, kortit: {} };
   if (!sallitut.length) return t;
+  const kasi = [...tila.p[id].kasi];
   t.ennustukset.push(arvoEnnustus(sallitut, rng));
-  const orava = vapaaKortti(tila, id, 'oravan_katko');
-  if (orava && rng() < 0.5) { t.kortit.orava = orava; t.ennustukset.push(arvoEnnustus(sallitut, rng)); }
+  const orava = vapaaKortti(kasi, 'oravan_katko');
+  if (orava && rng() < 0.5) {
+    t.kortit.orava = orava;
+    kasi.splice(kasi.indexOf(orava), 1);
+    t.ennustukset.push(arvoEnnustus(sallitut, rng));
+  }
   const riski = t.ennustukset.some((e) => E.ENNUSTUKSET[e.tyyppi].riski);
-  const mesi = vapaaKortti(tila, id, 'mesimarja');
-  if (mesi && riski) t.kortit.mesimarja = mesi;
-  const kartta = vapaaKortti(tila, id, 'aarnikartta');
-  if (kartta && rng() < 0.5) t.kortit.aarnikartta = kartta;
+  const mesi = vapaaKortti(kasi, 'mesimarja');
+  if (mesi && riski) { t.kortit.mesimarja = mesi; kasi.splice(kasi.indexOf(mesi), 1); }
+  const kartta = vapaaKortti(kasi, 'aarnikartta');
+  if (kartta && rng() < 0.5) { t.kortit.aarnikartta = kartta; kasi.splice(kasi.indexOf(kartta), 1); }
 
   const karhu = tila.p[id].karhu;
   const ennustajat = E.muutPelaajat(tila).filter((x) => x !== id);
@@ -62,8 +67,9 @@ function haltijanPaatos(tila, rng) {
 }
 
 function revontuletPaatos(tila, id) {
-  const kortti = tila.p[id].kasi.find((k) => E.PAKKA[k].efekti === 'revontulet');
-  if (tarpeellinen(tila, id, kortti)) return { tyyppi: 'revontulet', ohita: true };
+  const kasi = tila.p[id].kasi;
+  const kortti = kasi.find((k) => E.PAKKA[k].efekti === 'revontulet');
+  if (tarpeellinen(kasi, kortti)) return { tyyppi: 'revontulet', ohita: true };
   const nyt = osuuko(tila, id, tila.nopat);
   for (const noppa of [0, 1]) for (const muutos of [1, -1]) {
     const n = [...tila.nopat];
@@ -88,7 +94,7 @@ function reaktio(tila, id, rng) {
   const maara = tila.juomat.filter((j) => j.kuka === id && j.reagoitava).reduce((s, j) => s + j.maara, 0);
   if (maara >= 2) {
     for (const efekti of ['tervaskanto', 'peilijarvi', 'kuusen_suoja', 'metsan_kaiku']) {
-      const kortti = vapaaKortti(tila, id, efekti);
+      const kortti = vapaaKortti(tila.p[id].kasi, efekti);
       if (kortti) return { tyyppi: 'reagoi', kortti, kohde: valitse(muut(tila, id), rng) };
     }
   }

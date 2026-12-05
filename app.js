@@ -24,15 +24,39 @@ let ui = uusiUi();
 function uusiUi() {
   return {
     alustettu: false,
+    tilaAvain: null,
+    vuoroAvain: null,
     valinta: null,          // { avain, ennustukset, kyvyt, kortit, jaljet }
-    jako: {},               // velvoite -> { pelaaja: hörppyjä }
+    jako: {},               // era:vuoro:velvoite -> { pelaaja: hörppyjä }
     kohdeValinta: null,     // { tyyppi: 'vasta' | 'kuningas' | 'pollo' | reaktiokortti, kortti? }
     odotus: { avain: null, alku: 0 },
-    reaktioAlku: { avain: null, alku: 0 },
+    reaktioAlku: { avain: null, alku: 0, ohitettu: false },
     noppaAvain: null,
+    noppa: null,            // { avain, indeksit, ruutu } kesken oleva heittoanimaatio
+    uudelleenNoppa: null,   // { avain, noppa } heittäjän valitsema uudelleenheitettävä noppa
+    paataVarmistus: false,
+    liittyminenEpaonnistui: false,
     arvonta: { auki: false, avain: undefined, loppuu: 0 },   // aulan tonttuarvonta ja sen noppa-animaatio
     naytetty: { yhteenveto: null, paljastus: null, haltija: null, loppu: null },
   };
+}
+
+// Nollaa vaihe-, vuoro- ja eräkohtaisen paikallisen UI-tilan pelitilan muuttuessa.
+function synkronoiUi(p) {
+  const vuoroAvain = `${p.era}:${p.vuoro}`;
+  const tilaAvain = `${vuoroAvain}:${p.vaihe}`;
+  if (ui.tilaAvain !== tilaAvain) {
+    ui.tilaAvain = tilaAvain;
+    ui.kohdeValinta = null;
+    ui.paataVarmistus = false;
+  }
+  if (ui.vuoroAvain !== vuoroAvain) {
+    ui.vuoroAvain = vuoroAvain;
+    ui.jako = {};
+  }
+  if (p.vaihe !== 'loppu') ui.paataVarmistus = false;
+  if (p.vaihe === 'valinta' && (mina === p.haltija || p.valinnat[mina]?.lukittu)) ui.kohdeValinta = null;
+  if (p.vaihe === 'reaktio' && p.reaktiot[mina] !== 'odottaa') ui.kohdeValinta = null;
 }
 
 // ---------- Apuvälineet ----------
@@ -255,6 +279,10 @@ function aulaNakyma(aula) {
     osat.push(omaTonttuArvonta(oma));
   } else if (pelaajat.length >= 8) {
     osat.push(h('p', { class: 'viesti' }, 'Peli on täynnä (8 pelaajaa).'));
+  } else if (ui.liittyminenEpaonnistui) {
+    osat.push(h('div', { class: 'viesti' },
+      h('p', null, 'Liittyminen ei onnistunut.'),
+      nappi('Yritä uudelleen', liityPeliin)));
   } else {
     osat.push(h('p', { class: 'viesti' }, 'Liitytään peliin…'));
   }
@@ -399,30 +427,67 @@ function noppaRivi(p) {
 
 // Heittoanimaatio: pyörimisruudut nopeasti peräkkäin, lopuksi oikea silmäluku.
 const noppaAvain = (p) => (p.nopat ? `${p.era}:${p.vuoro}:${p.nopat}:${p.uudelleen}:${!!p.revontulet}` : null);
+let noppaAjastin = null;
+function lopetaNoppaAnimaatio() {
+  if (noppaAjastin) { clearInterval(noppaAjastin); noppaAjastin = null; }
+  ui.noppa = null;
+}
+function paivitaNoppaRuutu() {
+  const a = ui.noppa;
+  if (!a) return false;
+  const p = data?.peli;
+  const kuvat = document.querySelectorAll('#nopat .noppa');
+  const summa = document.querySelector('#nopat .summa');
+  if (!p || !p.nopat || noppaAvain(p) !== a.avain || !kuvat.length) {
+    lopetaNoppaAnimaatio();
+    return false;
+  }
+  if (a.ruutu > 9) {
+    a.indeksit.forEach((i) => { if (kuvat[i]) kuvat[i].src = `kuvat/peli/dice/noppa_${p.nopat[i]}.png`; });
+    if (summa) summa.style.visibility = '';
+    lopetaNoppaAnimaatio();
+    return false;
+  }
+  a.indeksit.forEach((i) => {
+    if (kuvat[i]) kuvat[i].src = `kuvat/peli/dice/noppa_pyorii_${((a.ruutu + i) % 4) + 1}.png`;
+  });
+  if (summa) summa.style.visibility = 'hidden';
+  return true;
+}
 function animoiNopat() {
   const p = data?.peli;
-  if (!p) return;
+  if (!p) { lopetaNoppaAnimaatio(); return; }
   const avain = noppaAvain(p);
-  if (!avain || avain === ui.noppaAvain) return;
-  const uudelleen = ui.noppaAvain && ui.noppaAvain.startsWith(`${p.era}:${p.vuoro}:`);
-  ui.noppaAvain = avain;
-  const kuvat = document.querySelectorAll('#nopat .noppa');
-  if (!kuvat.length) return;
-  const animoitavat = uudelleen ? [...kuvat].filter((_, i) => p.ensimmainen[i] !== p.nopat[i] || p.revontulet) : [...kuvat];
-  const lopulliset = animoitavat.map((k) => k.src);
-  const summa = document.querySelector('#nopat .summa');
-  if (summa) summa.style.visibility = 'hidden';
-  let ruutu = 0;
-  const ajastin = setInterval(() => {
-    ruutu++;
-    if (ruutu > 9) {
-      clearInterval(ajastin);
-      animoitavat.forEach((k, i) => { k.src = lopulliset[i]; });
-      if (summa) summa.style.visibility = '';
-      return;
+  if (!avain) { lopetaNoppaAnimaatio(); return; }
+  if (avain !== ui.noppaAvain) {
+    const samaVuoro = ui.noppaAvain && ui.noppaAvain.startsWith(`${p.era}:${p.vuoro}:`);
+    ui.noppaAvain = avain;
+    lopetaNoppaAnimaatio();
+    const kuvat = document.querySelectorAll('#nopat .noppa');
+    if (!kuvat.length) return;
+    let indeksit;
+    if (!samaVuoro) {
+      indeksit = [0, 1];
+    } else if (p.revontulet) {
+      indeksit = [p.revontulet.noppa];
+    } else {
+      const muuttuneet = [0, 1].filter((i) => p.ensimmainen?.[i] !== p.nopat[i]);
+      if (muuttuneet.length) indeksit = muuttuneet;
+      else if (ui.uudelleenNoppa?.avain === `${p.era}:${p.vuoro}`) indeksit = [ui.uudelleenNoppa.noppa];
+      else indeksit = [0, 1];
     }
-    animoitavat.forEach((k, i) => { k.src = `kuvat/peli/dice/noppa_pyorii_${((ruutu + i) % 4) + 1}.png`; });
-  }, 80);
+    ui.uudelleenNoppa = null;
+    if (!indeksit.length) return;
+    ui.noppa = { avain, indeksit, ruutu: 1 };
+    paivitaNoppaRuutu();
+    noppaAjastin = setInterval(() => {
+      if (!ui.noppa) { lopetaNoppaAnimaatio(); return; }
+      ui.noppa.ruutu += 1;
+      paivitaNoppaRuutu();
+    }, 80);
+    return;
+  }
+  if (ui.noppa && ui.noppa.avain === avain) paivitaNoppaRuutu();
 }
 
 function toimintapaneeli(p) {
@@ -527,6 +592,7 @@ function ennustusValitsin(p) {
     if (i >= 0) v.ennustukset.splice(i, 1);
     else if (v.ennustukset.length < maksimi) v.ennustukset.push(e);
     else v.ennustukset[v.ennustukset.length - 1] = e;
+    if (e.tyyppi !== 'jaljet' && !valittu('jaljet')) v.jaljet = false;
     piirra();
   };
   const ruudukko = h('div', { class: 'ennustusvalinta' });
@@ -554,34 +620,49 @@ function ennustusValitsin(p) {
 
   // Karhunvoiman kyvyt
   const hinta = Object.keys(v.kyvyt).reduce((s, k) => s + E.KYVYT[k], 0);
+  if (ui.kohdeValinta && ['vasta', 'kuningas'].includes(ui.kohdeValinta.tyyppi)) {
+    const k = ui.kohdeValinta.tyyppi;
+    if (k in v.kyvyt || oma.karhu - hinta < E.KYVYT[k]) ui.kohdeValinta = null;
+  }
+  if (ui.kohdeValinta?.tyyppi === 'pollo' && !oma.kasi.includes(ui.kohdeValinta.kortti)) {
+    ui.kohdeValinta = null;
+  }
+  const keskenKyky = ui.kohdeValinta && ['vasta', 'kuningas'].includes(ui.kohdeValinta.tyyppi) ? ui.kohdeValinta.tyyppi : null;
+  const varattu = keskenKyky ? E.KYVYT[keskenKyky] : 0;
   if (oma.karhu >= 3) {
     osat.push(h('h3', null, ikoni('karhunvoima', 32), ` Karhunvoima ${oma.karhu}/10`));
     const kyvyt = h('div', { class: 'kyvyt' });
     for (const [k, kustannus] of Object.entries(E.KYVYT)) {
       const paalla = k in v.kyvyt;
-      const riittaa = paalla || oma.karhu - hinta >= kustannus;
+      const valinnassa = keskenKyky === k;
+      const riittaa = paalla || valinnassa || oma.karhu - hinta - varattu >= kustannus;
       kyvyt.append(h('button', {
-        type: 'button', class: 'kyky' + (paalla ? ' valittu' : ''), disabled: !riittaa || lahetetaan,
+        type: 'button', class: 'kyky' + (paalla || valinnassa ? ' valittu' : ''), disabled: !riittaa || lahetetaan,
         onclick: () => {
           if (paalla) delete v.kyvyt[k];
-          else if (k === 'vasta' || k === 'kuningas') { ui.kohdeValinta = { tyyppi: k }; }
+          else if (valinnassa) ui.kohdeValinta = null;
+          else if (k === 'vasta' || k === 'kuningas') ui.kohdeValinta = { tyyppi: k };
           else v.kyvyt[k] = true;
           piirra();
         },
       }, h('b', null, `${kustannus}: ${KYVYN_NIMI[k]}`), h('small', null,
-        paalla && k === 'vasta' ? 'Kohde: ' + nimi(v.kyvyt.vasta) : paalla && k === 'kuningas' ? 'Kielletään: ' + RYHMAN_NIMI[v.kyvyt.kuningas] : KYVYN_OHJE[k])));
+        paalla && k === 'vasta' ? 'Kohde: ' + nimi(v.kyvyt.vasta)
+          : paalla && k === 'kuningas' ? 'Kielletään: ' + RYHMAN_NIMI[v.kyvyt.kuningas]
+            : valinnassa ? 'Valitse kohde alta'
+              : KYVYN_OHJE[k])));
     }
     osat.push(kyvyt);
     if (ui.kohdeValinta?.tyyppi === 'vasta') {
       osat.push(h('p', null, 'Vastaennustus: valitse pelaaja'), pelaajaValitsin(E.muutPelaajat(p).filter((id) => id !== mina), (id) => {
         v.kyvyt.vasta = id; ui.kohdeValinta = null; piirra();
-      }));
+      }), h('p', null, nappi('Peruuta', () => { ui.kohdeValinta = null; piirra(); }, 'hiljainen')));
     }
     if (ui.kohdeValinta?.tyyppi === 'kuningas') {
       osat.push(h('p', null, 'Metsän kuningas: mikä ennustus kielletään seuraavalla vuorolla?'),
-        h('div', { class: 'valitsin' }, E.RYHMAT.map((r) => h('button', { type: 'button', onclick: () => {
+        h('div', { class: 'valitsin' }, E.RYHMAT.map((r) => h('button', { type: 'button', disabled: lahetetaan, onclick: () => {
           v.kyvyt.kuningas = r; ui.kohdeValinta = null; piirra();
-        } }, RYHMAN_NIMI[r]))));
+        } }, RYHMAN_NIMI[r]))),
+        h('p', null, nappi('Peruuta', () => { ui.kohdeValinta = null; piirra(); }, 'hiljainen')));
     }
   }
 
@@ -596,13 +677,17 @@ function ennustusValitsin(p) {
       const efekti = E.PAKKA[kortti].efekti;
       const avain = nimiAvain[efekti];
       const kaytossa = avain && v.kortit[avain] === kortti;
+      const polloValinnassa = efekti === 'pollon_silma' && ui.kohdeValinta?.tyyppi === 'pollo' && ui.kohdeValinta.kortti === kortti;
       const toinenSamaa = avain && v.kortit[avain] && v.kortit[avain] !== kortti;
       rivi.append(h('button', {
-        type: 'button', class: 'korttinappi' + (kaytossa ? ' valittu' : ''), disabled: toinenSamaa || lahetetaan,
+        type: 'button', class: 'korttinappi' + (kaytossa || polloValinnassa ? ' valittu' : ''), disabled: toinenSamaa || lahetetaan,
         onclick: () => {
-          if (efekti === 'pollon_silma') { ui.kohdeValinta = { tyyppi: 'pollo', kortti }; piirra(); return; }
+          if (efekti === 'pollon_silma') { ui.kohdeValinta = polloValinnassa ? null : { tyyppi: 'pollo', kortti }; piirra(); return; }
           if (kaytossa) delete v.kortit[avain]; else v.kortit[avain] = kortti;
-          if (efekti === 'oravan_katko' && !v.kortit.orava) v.ennustukset = v.ennustukset.slice(0, 1);
+          if (efekti === 'oravan_katko' && !v.kortit.orava) {
+            v.ennustukset = v.ennustukset.slice(0, 1);
+            if (!v.ennustukset.some((e) => e.tyyppi === 'jaljet')) v.jaljet = false;
+          }
           piirra();
         },
       }, korttiKuva(kortti, 64), h('span', null, (kaytossa ? '✓ ' : '') + E.EFEKTIT[efekti].nimi)));
@@ -614,16 +699,26 @@ function ennustusValitsin(p) {
         pelaajaValitsin(E.muutPelaajat(p).filter((id) => id !== mina), (id) => {
           ui.kohdeValinta = null;
           laheta(mina, { tyyppi: 'pollo', kortti, kohde: id });
-        }));
+        }),
+        h('p', null, nappi('Peruuta', () => { ui.kohdeValinta = null; piirra(); }, 'hiljainen')));
     }
   }
   osat.push(...pollonNakyma(p));
 
-  const kesken = ui.kohdeValinta && ['vasta', 'kuningas'].includes(ui.kohdeValinta.tyyppi);
-  const valmis = v.ennustukset.length === tarvitaan && !kesken;
-  osat.push(nappi(valmis ? 'Lukitse' : tarvitaan === 2 ? 'Valitse kaksi ennustusta' : 'Valitse ennustus', () => laheta(mina, {
-    tyyppi: 'lukitse', ennustukset: v.ennustukset, kyvyt: v.kyvyt, kortit: v.kortit,
-  }), 'ensisijainen iso', !valmis));
+  const kesken = !!keskenKyky;
+  const ennustuksetValmis = v.ennustukset.length === tarvitaan;
+  const valmis = ennustuksetValmis && !kesken;
+  const lukitseTeksti = valmis
+    ? 'Lukitse'
+    : !ennustuksetValmis
+      ? (tarvitaan === 2 ? 'Valitse kaksi ennustusta' : 'Valitse ennustus')
+      : 'Valitse kohde';
+  osat.push(nappi(lukitseTeksti, () => {
+    ui.kohdeValinta = null;
+    laheta(mina, {
+      tyyppi: 'lukitse', ennustukset: v.ennustukset, kyvyt: v.kyvyt, kortit: v.kortit,
+    });
+  }, 'ensisijainen iso', !valmis));
   osat.push(odotetaanRivi(p));
   return osat;
 }
@@ -647,8 +742,8 @@ function haltijanHeitto(p) {
   if (!p.uudelleen) {
     osat.push(h('p', { class: 'heikko' }, 'Kerran vuorossa: juo 1 ja heitä yksi noppa uudelleen.'),
       h('div', { class: 'valitsin' },
-        nappi(`Juo 1, heitä vasen (${a})`, () => laheta(mina, { tyyppi: 'uudelleen', noppa: 0 }), 'toissijainen'),
-        nappi(`Juo 1, heitä oikea (${b})`, () => laheta(mina, { tyyppi: 'uudelleen', noppa: 1 }), 'toissijainen')));
+        nappi(`Juo 1, heitä vasen (${a})`, () => { ui.uudelleenNoppa = { avain: `${p.era}:${p.vuoro}`, noppa: 0 }; laheta(mina, { tyyppi: 'uudelleen', noppa: 0 }); }, 'toissijainen'),
+        nappi(`Juo 1, heitä oikea (${b})`, () => { ui.uudelleenNoppa = { avain: `${p.era}:${p.vuoro}`, noppa: 1 }; laheta(mina, { tyyppi: 'uudelleen', noppa: 1 }); }, 'toissijainen')));
   }
   return osat;
 }
@@ -681,7 +776,8 @@ function jakoNakyma(p) {
     return [h('h3', null, 'Anna Hiisi pois'), h('p', { class: 'heikko' }, 'Osuit riskiennustukseen tai heitit tuplat: Hiisi siirtyy valitsemallesi pelaajalle.'),
       pelaajaValitsin(muut, (id) => laheta(mina, { tyyppi: 'annaHiisi', velvoite: v.id, kohde: id }))];
   }
-  const jako = (ui.jako[v.id] ||= {});
+  const jakoAvain = `${p.era}:${p.vuoro}:${v.id}`;
+  const jako = (ui.jako[jakoAvain] ||= {});
   const jaettu = Object.values(jako).reduce((s, n) => s + n, 0);
   const jaljella = v.maara - jaettu;
   const syy = { osuma: 'Osuit!', saalis: 'Saalis löi ohi.', vastaennustus: 'Vastaennustus osui.', kultakaivos: 'Kultakaivos!' }[v.syy] || '';
@@ -712,16 +808,25 @@ function reaktioNakyma(p) {
   const omat = p.juomat.filter((j) => j.kuka === mina && j.reagoitava);
   const maara = omat.reduce((s, j) => s + j.maara, 0);
   const kortit = p.p[mina].kasi.filter((k) => E.EFEKTIT[E.PAKKA[k].efekti].ajoitus === 'reaktio');
+  if (ui.kohdeValinta && ['peilijarvi', 'metsan_kaiku'].includes(ui.kohdeValinta.tyyppi) && !kortit.includes(ui.kohdeValinta.kortti)) {
+    ui.kohdeValinta = null;
+  }
   const osat = [h('h3', null, ikoni('horppy', 32), ` Juot tällä vuorolla ${maara}`),
     h('p', { class: 'heikko' }, omat.map((j) => `${SYY[j.syy] || j.syy} ${j.maara}`).join(', ')),
     h('p', null, 'Käytätkö korttia?')];
   const rivi = h('div', { class: 'korttivalinta' });
   for (const kortti of kortit) {
     const efekti = E.PAKKA[kortti].efekti;
+    const valinnassa = ui.kohdeValinta?.tyyppi === efekti && ui.kohdeValinta.kortti === kortti;
     rivi.append(h('button', {
-      type: 'button', class: 'korttinappi', disabled: lahetetaan,
+      type: 'button', class: 'korttinappi' + (valinnassa ? ' valittu' : ''), disabled: lahetetaan,
       onclick: () => {
-        if (efekti === 'peilijarvi' || efekti === 'metsan_kaiku') { ui.kohdeValinta = { tyyppi: efekti, kortti }; piirra(); return; }
+        if (efekti === 'peilijarvi' || efekti === 'metsan_kaiku') {
+          ui.kohdeValinta = valinnassa ? null : { tyyppi: efekti, kortti };
+          piirra();
+          return;
+        }
+        ui.kohdeValinta = null;
         laheta(mina, { tyyppi: 'reagoi', kortti });
       },
     }, korttiKuva(kortti, 64), h('span', null, E.EFEKTIT[efekti].nimi), h('small', null, KORTIN_TEKSTI[efekti])));
@@ -733,16 +838,17 @@ function reaktioNakyma(p) {
       pelaajaValitsin(p.pelaajat.map((x) => x.id).filter((id) => id !== mina), (id) => {
         ui.kohdeValinta = null;
         laheta(mina, { tyyppi: 'reagoi', kortti, kohde: id });
-      }));
+      }),
+      h('p', null, nappi('Peruuta', () => { ui.kohdeValinta = null; piirra(); }, 'hiljainen')));
   }
-  osat.push(h('button', { type: 'button', class: 'toissijainen', disabled: lahetetaan, onclick: () => laheta(mina, { tyyppi: 'reagoi', ohita: true }) },
+  osat.push(h('button', { type: 'button', class: 'toissijainen', disabled: lahetetaan, onclick: () => { ui.kohdeValinta = null; laheta(mina, { tyyppi: 'reagoi', ohita: true }); } },
     'En käytä ', h('span', { id: 'reaktio-aika' }, `(${reaktioJaljella(p)} s)`)));
   return osat;
 }
 
 function reaktioJaljella(p) {
   const avain = p.era + ':' + p.vuoro;
-  if (ui.reaktioAlku.avain !== avain) ui.reaktioAlku = { avain, alku: Date.now() };
+  if (ui.reaktioAlku.avain !== avain) ui.reaktioAlku = { avain, alku: Date.now(), ohitettu: false };
   return Math.max(0, REAKTIO_AIKA_S - Math.floor((Date.now() - ui.reaktioAlku.alku) / 1000));
 }
 
@@ -820,10 +926,19 @@ $('kortti-ikkuna').addEventListener('click', (e) => { if (e.target === $('kortti
 
 const JUMI_S = 60;
 
+function odotusAvain(p, ids) {
+  const lisa = p.vaihe === 'heitto'
+    ? (p.nopat ? '1' : '0')
+    : p.vaihe === 'jako'
+      ? p.velvoitteet.filter((v) => !v.tehty && v.kuka !== mina).map((v) => v.id).join(',')
+      : '';
+  return `${p.era}:${p.vuoro}:${p.vaihe}:${ids.join(',')}:${lisa}`;
+}
+
 function jumissa(p) {
   const ids = E.odotetaan(p).filter((id) => id !== mina);
   if (!ids.length || !p.p[mina]) return [];
-  const avain = `${p.era}:${p.vuoro}:${p.vaihe}:${ids.join(',')}`;
+  const avain = odotusAvain(p, ids);
   if (ui.odotus.avain !== avain) ui.odotus = { avain, alku: Date.now() };
   if (Date.now() - ui.odotus.alku < JUMI_S * 1000) return [];
   return [h('div', { class: 'jumi' }, h('p', { class: 'heikko' }, 'Joku ei ole tehnyt siirtoaan minuuttiin.'),
@@ -864,11 +979,15 @@ setInterval(() => {
     const s = reaktioJaljella(p);
     const el = $('reaktio-aika');
     if (el) el.textContent = `(${s} s)`;
-    if (s === 0 && !lahetetaan) laheta(mina, { tyyppi: 'reagoi', ohita: true });
+    if (s === 0 && !lahetetaan && !ui.reaktioAlku.ohitettu) {
+      ui.reaktioAlku.ohitettu = true;
+      ui.kohdeValinta = null;
+      laheta(mina, { tyyppi: 'reagoi', ohita: true });
+    }
   }
   const ids = E.odotetaan(p).filter((id) => id !== mina);
   if (ids.length && p.p[mina] && !document.querySelector('.jumi')) {
-    const avain = `${p.era}:${p.vuoro}:${p.vaihe}:${ids.join(',')}`;
+    const avain = odotusAvain(p, ids);
     if (ui.odotus.avain === avain && Date.now() - ui.odotus.alku >= JUMI_S * 1000) piirra();
   }
 }, 1000);
@@ -894,7 +1013,7 @@ async function laheta(kuka, toiminto) {
   }
 }
 
-async function aulaMuutos(fn) {
+async function aulaMuutos(fn, onVirhe) {
   if (lahetetaan) return;
   lahetetaan = true;
   piirra();
@@ -906,10 +1025,18 @@ async function aulaMuutos(fn) {
   } catch (e) {
     console.error(e);
     ilmoita('Muutos ei onnistunut. Tarkista yhteys.');
+    if (onVirhe) onVirhe();
   } finally {
     lahetetaan = false;
     piirra();
   }
+}
+
+function liityPeliin() {
+  if (lahetetaan) return;
+  ui.liittyminenEpaonnistui = false;
+  const kohde = ui;
+  aulaMuutos(liity, () => { kohde.liittyminenEpaonnistui = true; });
 }
 
 const varatut = (d) => Object.values(d.aula.pelaajat).map((p) => p.tonttu);
@@ -967,6 +1094,9 @@ async function uusiEra() {
 }
 
 async function aloitaUusiPeli() {
+  if (lahetetaan) return;
+  lahetetaan = true;
+  piirra();
   const id = uusiPeliId();
   const oma = omaTunnus(id);
   const uusi = { aula: { pelaajat: { [oma]: { tonttu: E.arvoUusiTonttu([], TONTTU_IDT, rng), arvontoja: 0, nro: 1 } }, kerroin: 1 }, peli: null };
@@ -974,9 +1104,12 @@ async function aloitaUusiPeli() {
     await muuta(id, (d) => (d ? null : uusi));
   } catch (e) {
     console.error(e);
+    lahetetaan = false;
     ilmoita(e.code === 'ei-asetuksia' ? e.message : 'Pelin luonti ei onnistunut. Tarkista yhteys.');
+    piirra();
     return;
   }
+  lahetetaan = false;
   avaa(id);
 }
 
@@ -989,6 +1122,7 @@ function asetaOsoite(id) {
 
 function avaa(id) {
   if (lopeta) { lopeta(); lopeta = null; }
+  lopetaNoppaAnimaatio();
   peliId = id;
   mina = id ? omaTunnus(id) : null;
   data = undefined;
@@ -1001,8 +1135,8 @@ function avaa(id) {
   lopeta = kuuntele(id, (d) => {
     data = d;
     if (d && !d.peli) ui.alustettu = true;   // aulasta alkava peli näyttää heti ensimmäisen Haltijan
-    if (d && !d.peli && !d.aula.pelaajat[mina] && Object.keys(d.aula.pelaajat).length < 8) aulaMuutos(liity);
-    if (d?.peli) tunnistaHetket(d.peli);
+    if (d && !d.peli && !d.aula.pelaajat[mina] && Object.keys(d.aula.pelaajat).length < 8 && !ui.liittyminenEpaonnistui) liityPeliin();
+    if (d?.peli) { synkronoiUi(d.peli); tunnistaHetket(d.peli); }
     piirra();
   }, (e) => {
     console.error(e);
@@ -1043,7 +1177,10 @@ if (window.visualViewport) {
   visualViewport.addEventListener('scroll', paivita);
   paivita();
 }
-const paivitaYhteys = () => { $('offline').hidden = navigator.onLine; };
+const paivitaYhteys = () => {
+  $('offline').hidden = navigator.onLine;
+  if (navigator.onLine) ui.reaktioAlku.ohitettu = false;
+};
 addEventListener('online', paivitaYhteys);
 addEventListener('offline', paivitaYhteys);
 paivitaYhteys();

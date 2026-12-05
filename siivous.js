@@ -9,6 +9,7 @@ import { FIREBASE, PAIKALLINEN } from './verkko.js';
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0/';
 const IKA_MS = 3 * 24 * 60 * 60 * 1000;
 const ERAN_KOKO = 100;   // säännöt sallivat enintään 100 merkintää hakua kohden
+const POISTO_ERA = 8;    // säännöt: 2 existsAfter-tarkistusta per peli (raja 20 per writeBatch)
 
 // Kuukausi UTC-aikaa, samoin kuin säännöissä: "12.2026".
 export const kuluvaKuukausi = (aika = new Date()) => (aika.getUTCMonth() + 1) + '.' + aika.getUTCFullYear();
@@ -31,13 +32,16 @@ export async function kuukausisiivous() {
       const vanhat = await fs.getDocsFromServer(
         fs.query(fs.collection(db, 'vanhenemiset'), fs.where('muokattu', '<=', raja), fs.limit(ERAN_KOKO)));
       if (vanhat.empty) break;
-      const era = fs.writeBatch(db);
-      for (const m of vanhat.docs) {
-        era.delete(fs.doc(db, 'pelit', m.id));
-        era.delete(m.ref);
+      for (let i = 0; i < vanhat.docs.length; i += POISTO_ERA) {
+        const era = fs.writeBatch(db);
+        const osa = vanhat.docs.slice(i, i + POISTO_ERA);
+        for (const m of osa) {
+          era.delete(fs.doc(db, 'pelit', m.id));
+          era.delete(m.ref);
+        }
+        await era.commit();
+        poistettu += osa.length;
       }
-      await era.commit();
-      poistettu += vanhat.size;
       if (vanhat.size < ERAN_KOKO) break;
     }
     await fs.setDoc(tila, { kuukausi });
