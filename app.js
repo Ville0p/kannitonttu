@@ -64,6 +64,12 @@ const tonttuOf = (id) => {
   return data?.aula?.pelaajat?.[id]?.tonttu;
 };
 const nimi = (id) => TONTUT.get(tonttuOf(id)) || 'Tuntematon tonttu';
+// Kapeassa pelaajaruudukossa pitkät sukunimet katkeavat yhdyssanan rajalta (pehmeä tavuviiva).
+const TAVUTUS = new Map(['Absintti|pisara', 'Tynnyrin|pohja', 'Pihlajan|marja', 'Pontikka|pannu', 'Lonkero|tölkki',
+  'Nikkari|vasara', 'Kellari|kätkö', 'Karpalo|mätäs', 'Korpi|pönikkä', 'Viski|tynnyri', 'Ankkuri|viina', 'Hiippa|lakki',
+  'Sammal|kanto', 'Tuoppi|koura', 'Tuhka|luukku', 'Mustikka|suu', 'Kaarna|nappi', 'Mallas|korpi', 'Neula|kinnas',
+  'Kaneli|pulla', 'Sahti|sammio', 'Kirves|varsi', 'Hunaja|kenno', 'Hiili|piippu'].map((s) => [s.replace('|', ''), s.replace('|', '­')]));
+const tavuta = (n) => n.replace(/\S{11,}/g, (sana) => TAVUTUS.get(sana) || sana);
 const nappi = (teksti, onclick, luokka = 'ensisijainen', estetty = false) =>
   h('button', { type: 'button', class: luokka, onclick, disabled: estetty || lahetetaan }, teksti);
 const kerroinTeksti = (k) => (k === 0.5 ? '½' : String(k));
@@ -255,10 +261,10 @@ function aulaNakyma(aula) {
   }
   osat.push(h('h3', null, `Pelaajat (${pelaajat.length}/8)`),
     h('div', { class: 'pelaajat' }, pelaajat.map(([id, p]) => h('div', { class: 'pelaaja' + (id === mina ? ' mina' : '') },
-      tonttuKuva(p.tonttu, 64), h('div', { class: 'nimi' }, TONTUT.get(p.tonttu))))));
+      tonttuKuva(p.tonttu, 64), h('div', { class: 'nimi' }, tavuta(TONTUT.get(p.tonttu)))))));
   osat.push(h('h3', null, 'Hörppykerroin'),
     h('div', { class: 'valitsin' }, E.KERTOIMET.map((k) =>
-      h('button', { type: 'button', class: k === aula.kerroin ? 'valittu' : '', disabled: lahetetaan,
+      h('button', { type: 'button', class: k === aula.kerroin ? 'valittu' : '', disabled: lahetetaan || !oma,
         onclick: () => aulaMuutos((d) => { d.aula.kerroin = k; return d; }) }, '× ' + kerroinTeksti(k)))),
     h('p', { class: 'heikko' }, 'Kaikki juotavat määrät kerrotaan tällä (pyöristys ylöspäin). Hörpyn koon päätätte itse.'));
   if (oma) {
@@ -303,7 +309,7 @@ function pelaajaruudukko(p) {
         id === p.haltija ? h('span', { class: 'merkki vasen' }, ikoni('haltija', 32)) : null,
         saalisNakyy && id === p.saalis && p.vaihe !== 'loppu' ? h('span', { class: 'merkki oikea' }, ikoni('saalis', 32)) : null,
         p.vaihe === 'valinta' && id !== p.haltija ? h('span', { class: 'lukko' + (lukittu ? ' ok' : '') }, lukittu ? '✓' : '…') : null),
-      h('div', { class: 'nimi' }, nimi(id)),
+      h('div', { class: 'nimi' }, tavuta(nimi(id))),
       h('div', { class: 'maat' }, E.kadenMaat(pp.kasi).map((m) => maaKuva(m)), h('span', null, pp.kasi.length + ' kpl')));
   }));
 }
