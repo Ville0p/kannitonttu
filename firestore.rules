@@ -45,7 +45,11 @@ service cloud.firestore {
       allow create: if id.matches('^[A-Za-z0-9_-]{22}$') && kelvollinen() && merkintaMukana();
       allow update: if voimassa() && kelvollinen() && merkintaMukana();
       // Vanhentuneen pelin voi poistaa kuka tahansa (kuukausisiivous), merkintä samalla kirjoituksella.
-      allow delete: if (resource == null || resource.data.muokattu <= vanhenemisraja())
+      // Loppuneen pelin voi poistaa heti (Päätä peli), jos tietää sen tunnuksen.
+      function loppunut() {
+        return resource.data.peli != null && resource.data.peli.vaihe == 'loppu';
+      }
+      allow delete: if (resource == null || resource.data.muokattu <= vanhenemisraja() || (voimassa() && loppunut()))
         && !existsAfter(merkintaPolku(id));
     }
 

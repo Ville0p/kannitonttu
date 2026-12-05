@@ -5,7 +5,7 @@
 
 import * as E from './engine.js';
 import { TONTUT, TONTTU_IDT } from './tontut.js';
-import { kuuntele, muuta, kelpaaId, uusiPeliId, omaTunnus, siivoaTunnukset, PAIKALLINEN } from './verkko.js';
+import { kuuntele, muuta, poista, kelpaaId, uusiPeliId, omaTunnus, siivoaTunnukset, PAIKALLINEN } from './verkko.js';
 import { kuukausisiivous } from './siivous.js';
 
 const $ = (id) => document.getElementById(id);
@@ -230,7 +230,7 @@ function sisalto() {
   if (data === undefined) return [h('p', { class: 'viesti' }, 'Ladataan peliä…')];
   if (data === null) {
     return [h('section', { class: 'viesti' },
-      h('p', null, h('strong', null, 'Peliä ei löydy.'), h('br'), 'Peli on päättynyt (2 päivää), tai linkki on väärä.'),
+      h('p', null, h('strong', null, 'Peliä ei löydy.'), h('br'), 'Peli on päätetty tai vanhentunut (2 päivää), tai linkki on väärä.'),
       nappi('Aloita uusi peli', aloitaUusiPeli))];
   }
   return data.peli ? peliNakyma(data.peli) : aulaNakyma(data.aula);
@@ -697,7 +697,37 @@ function loppuNakyma(p) {
     h('p', null, 'Muut juovat yhtä monta hörppyä kuin heillä on kortteja kädessä.'),
     ed ? vuoronTulos(ed).slice(1) : null,
     p.p[mina] ? nappi('Uusi erä samoilla pelaajilla', uusiEra, 'ensisijainen iso') : null,
-    h('p', { class: 'heikko' }, `Aarnipata (${p.pata}) säilyy uuteen erään.`)];
+    h('p', { class: 'heikko' }, `Aarnipata (${p.pata}) säilyy uuteen erään.`),
+    p.p[mina] ? paataPeliOsa() : null];
+}
+
+// Pieni Päätä peli -nappi: poistaa pelin kaikilta heti. Kysyy kerran varmistuksen.
+function paataPeliOsa() {
+  if (!ui.paataVarmistus) {
+    return h('div', { class: 'paata' }, nappi('Päätä peli', () => { ui.paataVarmistus = true; piirra(); }, 'hiljainen'));
+  }
+  return h('div', { class: 'paata' },
+    h('p', { class: 'heikko' }, 'Peli poistetaan kaikilta heti, eikä sitä voi palauttaa.'),
+    h('div', { class: 'rivi' },
+      nappi('Peruuta', () => { ui.paataVarmistus = false; piirra(); }, 'hiljainen'),
+      nappi('Poista peli', paataPeli, 'hiljainen vaara')));
+}
+
+async function paataPeli() {
+  if (lahetetaan) return;
+  lahetetaan = true;
+  piirra();
+  try {
+    await poista(peliId);
+    lahetetaan = false;
+    avaa(null);
+    ilmoita('Peli poistettiin.');
+  } catch (e) {
+    console.error(e);
+    lahetetaan = false;
+    ilmoita('Pelin poisto ei onnistunut. Tarkista yhteys.');
+    piirra();
+  }
 }
 
 // ----- Oma käsi -----

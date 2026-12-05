@@ -108,6 +108,20 @@ export async function muuta(id, muutos) {
   });
 }
 
+// Poistaa päättyneen pelin heti (Päätä peli). Säännöt sallivat sen vain, kun peli on loppunut.
+// Vanhenemismerkintä poistetaan samalla kirjoituksella, ja laite unohtaa oman tunnuksensa.
+export async function poista(id) {
+  if (PAIKALLINEN) paikallinen.poista(id);
+  else {
+    const d = await tietokanta();
+    const b = fs.writeBatch(d);
+    b.delete(fs.doc(d, 'pelit', id));
+    b.delete(fs.doc(d, 'vanhenemiset', id));
+    await b.commit();
+  }
+  try { localStorage.removeItem(TUNNUS + id); } catch {}
+}
+
 // ---------- Paikallinen testitila ----------
 
 const paikallinen = (() => {
@@ -128,6 +142,10 @@ const paikallinen = (() => {
       if (!uusi) return;
       localStorage.setItem(avain(id), JSON.stringify({ ...uusi, muokattu: Date.now() }));
       for (const k of kuuntelijat) if (k.id === id) k.kun(lue(id));
+    },
+    poista(id) {
+      localStorage.removeItem(avain(id));
+      for (const k of kuuntelijat) if (k.id === id) k.kun(null);
     },
   };
 })();

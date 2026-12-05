@@ -293,3 +293,12 @@ ul { list-style: none; margin: 0; padding: 0; }
 .arvaukset li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--raja); }
 .kanni { display: grid; justify-items: center; gap: 8px; padding: 24px 8px; text-align: center; }
 .kanni-ohje { font-size: 36px; font-weight: 700; color: var(--kulta); line-height: 1.2; }
+
+/* Päätä peli (loppunäkymä) */
+.paata { display: grid; justify-items: center; gap: 6px; margin-top: 28px; text-align: center; }
+.paata .rivi { display: flex; gap: 10px; }
+.hiljainen {
+  min-height: 40px; padding: 0 16px; font-size: 16px;
+  color: var(--heikko); background: transparent; border: 1px solid var(--raja); border-radius: 10px;
+}
+.hiljainen.vaara { color: var(--punainen); border-color: var(--punainen); font-weight: 700; }
