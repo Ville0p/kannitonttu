@@ -1,7 +1,8 @@
 // Verkko ensin, välimuisti varalla (sama malli kuin kauppalistassa): päivitykset tulevat puhelimeen
 // itsestään. Pelaaminen vaatii yhteyden, mutta sovellus aukeaa ilman sitä.
 
-const VALIMUISTI = 'kannitonttu';
+// Kuvat haetaan välimuistista ensin. Kun kuvat vaihtuvat, nimeä välimuisti uudelleen: vanha poistetaan.
+const VALIMUISTI = 'kannitonttu-kuvat64';
 const TIEDOSTOT = [
   './', 'index.html', 'saannot.html', 'saannot.js', 'style.css', 'app.js', 'engine.js', 'tontut.js', 'verkko.js', 'siivous.js',
   'fonts/carlito-400.woff2', 'fonts/carlito-700.woff2', 'manifest.json', 'icon-192.png', 'icon-512.png',
@@ -14,7 +15,11 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(VALIMUISTI).then((c) => c.addAll([...TIEDOSTOT, ...FIREBASE_TIEDOSTOT])));
 });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((avaimet) => Promise.all(avaimet.filter((a) => a !== VALIMUISTI).map((a) => caches.delete(a))))
+    .then(() => self.clients.claim()));
+});
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
