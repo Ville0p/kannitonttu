@@ -224,7 +224,8 @@ function sisalto() {
       kuva('kuvat/tontut/256/55_pyry_pirtupullo.png', 256),
       h('h2', null, 'Metsän sydän'),
       h('p', null, 'Juomapeli 3–8 tontulle. Jokainen pelaa omalla puhelimellaan.'),
-      nappi('Aloita uusi peli', aloitaUusiPeli))];
+      nappi('Aloita uusi peli', aloitaUusiPeli),
+      h('a', { class: 'saannot-linkki', href: 'saannot.html' }, 'Pelin säännöt'))];
   }
   if (data === undefined) return [h('p', { class: 'viesti' }, 'Ladataan peliä…')];
   if (data === null) {

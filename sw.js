@@ -3,7 +3,7 @@
 
 const VALIMUISTI = 'kannitonttu';
 const TIEDOSTOT = [
-  './', 'index.html', 'style.css', 'app.js', 'engine.js', 'tontut.js', 'verkko.js', 'siivous.js',
+  './', 'index.html', 'saannot.html', 'saannot.js', 'style.css', 'app.js', 'engine.js', 'tontut.js', 'verkko.js', 'siivous.js',
   'fonts/carlito-400.woff2', 'fonts/carlito-700.woff2', 'manifest.json', 'icon-192.png', 'icon-512.png',
 ];
 const FIREBASE = 'https://www.gstatic.com/firebasejs/';

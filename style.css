@@ -252,3 +252,43 @@ ul { list-style: none; margin: 0; padding: 0; }
   body { max-width: 520px; margin: 0 auto; box-shadow: 0 0 24px rgba(0, 0, 0, 0.5); }
 }
 .noppa.odottaa { opacity: 0.35; }
+
+/* Säännöt (saannot.html) */
+.saannot-linkki {
+  display: block; width: 100%; padding: 14px; text-align: center;
+  color: var(--kulta); font-weight: 700; text-decoration: none;
+  border: 2px solid var(--raja); border-radius: 12px; background: var(--pinta);
+}
+.takaisin {
+  display: flex; align-items: center; min-height: 44px; padding: 0 16px;
+  font-weight: 700; color: #1b1407; background: var(--kulta);
+  border-radius: 22px; text-decoration: none;
+}
+.saannot { max-width: 640px; margin: 0 auto; width: 100%; }
+.tasokysymys { text-align: center; padding: 8px 0 4px; }
+.tasot a {
+  flex: 1 1 0; display: grid; place-items: center; min-width: 64px; min-height: 52px; padding: 0 8px;
+  color: var(--teksti); text-decoration: none; font-weight: 700;
+  background: var(--pinta2); border: 2px solid var(--raja); border-radius: 12px;
+}
+.tasot a.valittu { border-color: var(--kulta); color: var(--kulta); }
+.osio { margin-top: 12px; padding: 14px 14px 10px; background: var(--pinta); border-radius: 14px; line-height: 1.4; }
+.osio ul, .osio ol { margin: 8px 0; padding-left: 22px; }
+.osio ul { list-style: disc; }
+.osio li { margin: 6px 0; }
+.osio h4 { margin: 18px 0 6px; font-size: 18px; color: var(--kulta); }
+.taulu { width: 100%; border-collapse: collapse; font-size: 16px; margin: 8px 0; }
+.taulu th, .taulu td { padding: 6px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--raja); }
+.taulu th { color: var(--heikko); font-weight: 400; }
+.maarivi { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.maarivi span { white-space: nowrap; }
+.kortit { display: grid; gap: 10px; }
+.kortti-rivi { display: flex; gap: 12px; align-items: flex-start; }
+.kortti-rivi p { margin: 0; }
+.isompi { font-size: 24px; }
+.isompi h3 { font-size: 26px; }
+.askeleet li { margin: 14px 0; }
+.arvaukset { list-style: none; padding-left: 0 !important; }
+.arvaukset li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--raja); }
+.kanni { display: grid; justify-items: center; gap: 8px; padding: 24px 8px; text-align: center; }
+.kanni-ohje { font-size: 36px; font-weight: 700; color: var(--kulta); line-height: 1.2; }

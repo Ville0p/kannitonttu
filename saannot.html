@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Säännöt – Kännitonttu</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1f1a">
+  <link rel="preload" href="fonts/carlito-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/carlito-700.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="referrer" content="strict-origin">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Säännöt</h1>
+    <a class="takaisin" href="./">Takaisin peliin</a>
+  </header>
+
+  <main class="saannot">
+    <!-- Humalan taso valitaan ensin. Valinta pysyy osoitteessa (#selva, #humaltunut, #kannissa). -->
+    <section class="tasokysymys">
+      <h2>Kuinka humalassa olet?</h2>
+      <div class="valitsin tasot">
+        <a href="#selva" data-taso="selva">Selvä</a>
+        <a href="#humaltunut" data-taso="humaltunut">Humaltunut</a>
+        <a href="#kannissa" data-taso="kannissa">Kännissä</a>
+      </div>
+    </section>
+
+    <!-- ===================== Selvä: koko säännöt ===================== -->
+    <article id="selva" class="taso" hidden>
+      <section class="osio">
+        <h3>Lyhyesti</h3>
+        <p>Vuorossa oleva pelaaja on <b>Haltija</b>, ja hän heittää kaksi noppaa. Muut ennustavat salaa, mitä heitosta tulee. Ohi mennyt ennustus juodaan, ja osuma antaa jakaa hörppyjä ja kerätä kortteja.</p>
+        <p>Peli loppuu, kun jollakulla on kädessään kortit <b>kolmesta eri maasta</b>. Hän saa Metsän sydämen ja voittaa.</p>
+        <p>Puhelin laskee kaiken: hörpyt, kortit, neulaset ja padan. Teidän tarvitsee vain valita, heittää ja juoda.</p>
+      </section>
+
+      <section class="osio">
+        <h3>Pelin aloitus</h3>
+        <ul>
+          <li>Yksi painaa <b>Aloita uusi peli</b> ja lähettää kavereille linkin <b>Kutsu</b>-napista. Jokainen pelaa omalla puhelimellaan.</li>
+          <li>Pelaajia on 3–8. Jokainen saa satunnaisen tontun, ja sen voi arpoa uudelleen kerran.</li>
+          <li><b>Hörppykerroin</b> (½, 1 tai 2) kertoo kaikki juotavat määrät, ja pyöristys on ylöspäin. Hörpyn koon päätätte itse.</li>
+          <li>Peliin ei voi liittyä sen alettua. Peli päättyy, kun sitä ei ole pelattu kahteen päivään.</li>
+        </ul>
+      </section>
+
+      <section class="osio">
+        <h3>Vuoron kulku</h3>
+        <ol>
+          <li><img class="pix ikoni" src="kuvat/peli/icons/aarnipata.png" width="32" height="32" alt=""> Aarnipataan lisätään 1 hörppy (enintään 15).</li>
+          <li><img class="pix ikoni" src="kuvat/peli/icons/saalis.png" width="32" height="32" alt=""> Haltija valitsee salaa yhden pelaajan <b>Saaliiksi</b>. Samaan aikaan muut valitsevat salaa ennustuksensa ja lukitsevat sen. Panos on 1 hörppy.</li>
+          <li>Kun kaikki ovat lukinneet, ennustukset ja Saalis paljastetaan kaikille.</li>
+          <li><img class="pix ikoni" src="kuvat/peli/icons/haltija.png" width="32" height="32" alt=""> Haltija heittää kaksi noppaa. Kerran vuorossa hän saa juoda 1 hörpyn ja heittää toisen nopista uudelleen.</li>
+          <li>Ratkaisu: ohi menneet juovat panoksensa, ja osujat jakavat hörppynsä muille omasta puhelimestaan.</li>
+          <li>Vuoro siirtyy seuraavalle, joka on uusi Haltija.</li>
+        </ol>
+      </section>
+
+      <section class="osio">
+        <h3>Ennustukset</h3>
+        <p class="heikko">S = noppien summa. Ohi menneestä ennustuksesta juot panoksesi.</p>
+        <table class="taulu">
+          <thead><tr><th>Ennustus</th><th>Osuu, kun</th><th>Osumasta</th></tr></thead>
+          <tbody>
+            <tr><td>Päivä / Yö</td><td>S parillinen / pariton</td><td>et juo</td></tr>
+            <tr><td>Latvat / Juuret</td><td>S yli 7 / alle 7</td><td>jaat 1 + neulanen</td></tr>
+            <tr><td>Seitsemän veljestä</td><td>S = 7</td><td>jaat 2 + kortti</td></tr>
+            <tr><td>Kaksoskäpy</td><td>tuplat</td><td>jaat 2 + kortti</td></tr>
+            <tr><td>Jäljet</td><td>S = valitsemasi 3–6 tai 8–11</td><td>jaat |S − 7| + kortti</td></tr>
+            <tr><td>Kyyn silmät</td><td>S = 2</td><td>jaat 5 + 2 korttia</td></tr>
+            <tr><td>Karhun kaksitoista</td><td>S = 12</td><td>jaat 5 + 2 korttia</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><img class="pix ikoni" src="kuvat/peli/icons/neulanen.png" width="32" height="32" alt=""> Kolme neulasta vaihtuu yhteen korttiin.</li>
+          <li><b>Riskiennustuksia</b> ovat kaikki muut paitsi Päivä/Yö ja Latvat/Juuret.</li>
+          <li>Yhdestä osumasta saa jakaa enintään 6 hörppyä ja samalle pelaajalle enintään 3. Hörppyjä ei voi jakaa itselleen.</li>
+        </ul>
+      </section>
+
+      <section class="osio">
+        <h3>Haltija ja Saalis</h3>
+        <ul>
+          <li>Jos Saaliin ennustus menee ohi, Haltija jakaa 2 hörppyä.</li>
+          <li>Jos Saaliin ennustus osuu, Haltija juo 1 hörpyn.</li>
+          <li>Jos Haltijan lopullinen heitto on tuplat, hän saa kortin.</li>
+        </ul>
+      </section>
+
+      <section class="osio">
+        <h3><img class="pix ikoni" src="kuvat/peli/icons/aarnivalkea.png" width="32" height="32" alt=""> Aarnivalkea</h3>
+        <p>Aarnivalkea syttyy vain, jos Haltijan ensimmäinen heitto on 1+1 tai 6+6 eikä hän heitä uudelleen.</p>
+        <ul>
+          <li><b>1+1 Miina:</b> pata jaetaan tasan kaikille, joiden ennustus meni ohi, ja he juovat sen.</li>
+          <li><b>6+6 Kultakaivos:</b> Karhun kahtatoista ennustaneet jakavat padan muille. Jos kukaan ei ennustanut sitä, Haltija jakaa padan.</li>
+          <li>Padan jaossa ei ole kattoja. Sen jälkeen pata tyhjenee.</li>
+        </ul>
+      </section>
+
+      <section class="osio">
+        <h3><img class="pix ikoni" src="kuvat/peli/icons/karhunvoima.png" width="32" height="32" alt=""> Karhunvoima</h3>
+        <p>Saat 1 karhunvoiman jokaisesta ohi menneestä riskiennustuksesta (enintään 10). Voimaa käytetään kykyihin ennen lukitusta:</p>
+        <ul>
+          <li><b>3 Vastaennustus:</b> valitse pelaaja. Jos hänen ennustuksensa menee ohi, jaat 2. Jos se osuu, juot 1.</li>
+          <li><b>5 Kaatoennustus:</b> panoksesi on 2, ja osumasi jaettavat tuplataan.</li>
+          <li><b>7 Haltijan haaste:</b> jos osut, sinusta tulee seuraava Haltija ja vuorot jatkuvat sinusta. Jos menet ohi, juot 2 lisää.</li>
+          <li><b>10 Metsän kuningas:</b> valitse ennustus, joka on kaikilta kielletty seuraavalla vuorolla.</li>
+        </ul>
+      </section>
+
+      <section class="osio">
+        <h3>Kortit</h3>
+        <p>Pakassa on 36 korttia. Useimmilla on yksi neljästä maasta:
+          <span class="maarivi"><span><img class="pix" src="kuvat/peli/suits/maa_kuusi.png" width="18" height="18" alt=""> Kuusi</span>
+          <span><img class="pix" src="kuvat/peli/suits/maa_sammal.png" width="18" height="18" alt=""> Sammal</span>
+          <span><img class="pix" src="kuvat/peli/suits/maa_mustikka.png" width="18" height="18" alt=""> Mustikka</span>
+          <span><img class="pix" src="kuvat/peli/suits/maa_sieni.png" width="18" height="18" alt=""> Sieni</span></span></p>
+        <ul>
+          <li>Kaikki näkevät jokaisen pelaajan maat ja korttien määrän. Korttien efektit näkee vain omistaja.</li>
+          <li>Kortin efektin voi käyttää, mutta silloin kortti ja sen maa menetetään. Mieti siis, tarvitsetko maata voittoon.</li>
+        </ul>
+
+        <h4>Ennen lukitusta</h4>
+        <div class="kortit">
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_mesimarja.png" width="64" height="96" alt=""><p><b>Mesimarja.</b> Osumasi jaettavat tuplataan, eivätkä katot koske niihin.</p></div>
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_oravan_katko.png" width="64" height="96" alt=""><p><b>Oravan kätkö.</b> Saat tehdä kaksi ennustusta tällä vuorolla.</p></div>
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_pollon_silma.png" width="64" height="96" alt=""><p><b>Pöllön silmä.</b> Näet yhden pelaajan ennustuksen ennen omaa lukitustasi, kun hän on lukinnut.</p></div>
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_aarnikartta.png" width="64" height="96" alt=""><p><b>Aarnikartta.</b> Haltijan seuraava ensimmäisen heiton tupla sytyttää Aarnivalkean. Tuplat 1–3 ovat Miina ja 4–6 Kultakaivos, jossa padan jakavat juuri sen summan ennustaneet.</p></div>
+        </div>
+
+        <h4>Heiton jälkeen</h4>
+        <div class="kortit">
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_revontulet.png" width="64" height="96" alt=""><p><b>Revontulet.</b> Siirrä yhtä noppaa yhdellä ylös tai alas ennen ratkaisua.</p></div>
+        </div>
+
+        <h4>Kun joudut juomaan</h4>
+        <p class="heikko">Yksi tällainen kortti vuorossa. Puhelin kysyy sitä 15 sekunnin ajan jaon jälkeen. Kortit eivät auta Kultakaivoksen, uudelleenheiton tai voiton hörppyihin, eikä kortin aiheuttamaan juomaan voi vastata kortilla.</p>
+        <div class="kortit">
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_metsan_kaiku.png" width="64" height="96" alt=""><p><b>Metsän kaiku.</b> Juot, mutta valitsemasi pelaaja juo saman määrän.</p></div>
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_peilijarvi.png" width="64" height="96" alt=""><p><b>Peilijärvi.</b> Et juo. Valitsemasi pelaaja juo sinun osuutesi.</p></div>
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_kuusen_suoja.png" width="64" height="96" alt=""><p><b>Kuusen suoja.</b> Juot vain puolet (pyöristys ylöspäin).</p></div>
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_tervaskanto.png" width="64" height="96" alt=""><p><b>Tervaskanto.</b> Et juo mitään tämän vuoron aikana.</p></div>
+        </div>
+
+        <h4>Hiisi</h4>
+        <div class="kortit">
+          <div class="kortti-rivi"><img class="pix" src="kuvat/peli/cards/kortti_hiisi.png" width="64" height="96" alt=""><p><b>Hiisi.</b> Ei maata eikä efektiä. Hiiden haltija saa ennustaa vain Jälkiä, Kyyn silmiä tai Karhun kahtatoista. Hän pääsee Hiidestä eroon antamalla sen jollekulle, kun osuu riskiennustukseen tai heittää Haltijana tuplat.</p></div>
+        </div>
+      </section>
+
+      <section class="osio">
+        <h3>Voitto</h3>
+        <ul>
+          <li>Kun jollakulla on kädessään kortit kolmesta eri maasta, hän voittaa. Muut juovat yhtä monta hörppyä kuin heillä on kortteja kädessä.</li>
+          <li><b>Uusi erä</b> alkaa samoilla pelaajilla. Kädet, neulaset ja karhunvoima nollautuvat, mutta Aarnipata säilyy.</li>
+        </ul>
+      </section>
+
+      <section class="osio">
+        <h3>Jos joku jumittuu</h3>
+        <p>Jos pelaaja ei tee siirtoaan minuutin kuluessa (puhelin sammui tai tonttu nukahti), kuka tahansa voi tehdä siirron hänen puolestaan.</p>
+      </section>
+    </article>
+
+    <!-- ===================== Humaltunut: pelkistetyt ohjeet ===================== -->
+    <article id="humaltunut" class="taso isompi" hidden>
+      <section class="osio">
+        <ol class="askeleet">
+          <li>Vuorossa oleva <b>heittää kaksi noppaa</b>.</li>
+          <li>Muut <b>arvaavat</b>, mitä tulee, ja lukitsevat arvauksen.</li>
+          <li>Väärin: <b>juo</b>.</li>
+          <li>Oikein: <b>jaa hörppyjä</b> ja saat ehkä kortin.</li>
+          <li>Kolme eri maata kädessä: <b>voitit</b>.</li>
+        </ol>
+        <p>Puhelin kertoo kaiken. Tee niin kuin se käskee.</p>
+      </section>
+
+      <section class="osio">
+        <h3>Arvaukset</h3>
+        <ul class="arvaukset">
+          <li><b>Päivä</b> parillinen</li>
+          <li><b>Yö</b> pariton</li>
+          <li><b>Latvat</b> yli 7</li>
+          <li><b>Juuret</b> alle 7</li>
+          <li><b>Seitsemän veljestä</b> tasan 7</li>
+          <li><b>Kaksoskäpy</b> tuplat</li>
+          <li><b>Kyyn silmät</b> 1+1</li>
+          <li><b>Karhun kaksitoista</b> 6+6</li>
+        </ul>
+        <p>Mitä harvinaisempi arvaus, sitä enemmän saat jakaa.</p>
+      </section>
+    </article>
+
+    <!-- ===================== Kännissä ===================== -->
+    <article id="kannissa" class="taso kanni" hidden>
+      <img class="pix" src="kuvat/tontut/256/46_paavo_pontikkapannu.png" width="256" height="256" alt="">
+      <p class="kanni-ohje">Kysy viereiseltä tontulta.</p>
+      <p>Jos hänkään ei tiedä, paina isoa keltaista nappia.</p>
+    </article>
+  </main>
+
+  <script src="saannot.js"></script>
+</body>
+</html>
